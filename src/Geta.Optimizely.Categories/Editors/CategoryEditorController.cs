@@ -150,12 +150,17 @@ namespace Geta.Optimizely.Categories.Editors
                     continue;
                 }
 
+                var typeAllowed = TypeAllowed(category);
+                // HideDisallowedRootCategories hides a top-level category of a disallowed type, selectable or
+                // not (#68). A categories root under the root in use (#48) is a group no property allows, so it
+                // stays, with its categories.
+                response.HideAsRoot = !typeAllowed && category is not CategoryRoot;
                 if (!category.IsSelectable)
                 {
                     response.Selectable = false;
                     response.Reason = NotSelectableReason;
                 }
-                else if (!TypeAllowed(category))
+                else if (!typeAllowed)
                 {
                     response.Selectable = false;
                     response.Reason = TypeNotAllowedReason;
