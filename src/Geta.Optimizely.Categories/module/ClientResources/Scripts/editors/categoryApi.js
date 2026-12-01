@@ -273,8 +273,7 @@ function propertyParams(opts) {
     const params = new URLSearchParams();
     if (opts?.ownerContentTypeId != null) params.set("ownerContentTypeId", String(opts.ownerContentTypeId));
     if (opts?.propertyName) params.set("propertyName", opts.propertyName);
-    // A property that isn't on a content type (a PropertyList<T> item) has no owner for the server to look
-    // up; the server-sent disallowedTypeIds carry its [AllowedTypes] instead.
+    // Without an owner (a PropertyList<T> item): CategoryTypesPropertyValidator.DisallowedCategoryTypeIds.
     if (opts?.disallowedTypeIds?.length) params.set("disallowedTypes", opts.disallowedTypeIds.join(","));
     if (CONTENT_LANGUAGE) params.set("language", CONTENT_LANGUAGE);
     return params;

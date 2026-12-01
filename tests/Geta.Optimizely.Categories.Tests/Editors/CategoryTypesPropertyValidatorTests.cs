@@ -135,5 +135,40 @@ namespace Geta.Optimizely.Categories.Tests.Editors
             Assert.True(validator.For(OwnerId, null).Allows(typeof(TagCategory), 1));
             Assert.True(validator.For(999, "Missing").Allows(typeof(TagCategory), 1));
         }
+
+        // A PropertyList<T> item property has no owner content type; its code [AllowedTypes] becomes the
+        // category content types it rules out, by the same rules.
+        private static readonly ContentType[] ContentTypes =
+        {
+            Tag, BusinessArea, Region,
+            new ContentType { ID = 4, Name = "Page", ModelType = typeof(OwnerPage) },
+            new ContentType { ID = 5, Name = "Untyped" }
+        };
+
+        [Fact]
+        public void DisallowedCategoryTypeIds_ListsTheCategoryTypesOutsideTheAllowedTypes()
+        {
+            // Subclasses are allowed, as publishing's IsInstanceOfType allows them; non-category types aren't listed.
+            Assert.Equal(new[] { Tag.ID },
+                CategoryTypesPropertyValidator.DisallowedCategoryTypeIds(new AllowedTypesAttribute(typeof(BusinessAreaCategory)), ContentTypes));
+        }
+
+        [Fact]
+        public void DisallowedCategoryTypeIds_RestrictedTypesWin()
+        {
+            var attribute = new AllowedTypesAttribute(new[] { typeof(CategoryData) }, new[] { typeof(RegionCategory) });
+
+            Assert.Equal(new[] { Region.ID }, CategoryTypesPropertyValidator.DisallowedCategoryTypeIds(attribute, ContentTypes));
+        }
+
+        [Fact]
+        public void Excluding_DisallowsTheContentTypesOnTopOfTheRules()
+        {
+            var rules = CategoryTypesPropertyValidator.Excluding(RulesFor(nameof(OwnerPage.NoTags)), new HashSet<int> { Region.ID });
+
+            Assert.False(Allows(rules, Tag));
+            Assert.False(Allows(rules, Region));
+            Assert.True(Allows(rules, BusinessArea));
+        }
     }
 }

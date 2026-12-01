@@ -113,9 +113,9 @@ namespace Geta.Optimizely.Categories.Editors
         /// </summary>
         /// <param name="ids">Comma-separated content-link ids to evaluate.</param>
         /// <param name="ownerContentTypeId">The content type that declares the property being edited.</param>
-        /// <param name="propertyName">The property being edited. Without it (or the owner) no type rule applies.</param>
-        /// <param name="disallowedTypes">Comma-separated category content type ids the property rules out, from
-        /// the editor metadata, for a property that isn't on a content type (a <c>PropertyList&lt;T&gt;</c> item).</param>
+        /// <param name="propertyName">The property being edited. Without it (or the owner) only <paramref name="disallowedTypes"/> applies.</param>
+        /// <param name="disallowedTypes">Comma-separated category content type ids to disable, for a property that
+        /// isn't on a content type (<see cref="CategoryTypesPropertyValidator.DisallowedCategoryTypeIds"/>).</param>
         /// <param name="language">The editing language. <see cref="CategoryData.IsSelectable"/> is
         /// culture-specific, so it is read from that language branch (falling back to the master).</param>
         [HttpGet]
@@ -227,41 +227,20 @@ namespace Geta.Optimizely.Categories.Editors
 
             var rules = RulesFor(ownerContentTypeId, propertyName, disallowedTypes);
             var types = _contentTypeAvailability.ListAvailable(parentContent, false, User)
-                .Where(ct => ct.ModelType != null && typeof(CategoryData).IsAssignableFrom(ct.ModelType))
-                .Where(ct => rules.Allows(ct.ModelType, ct.ID))
+                .Where(ct => CategoryTypesPropertyValidator.IsCategoryType(ct) && rules.Allows(ct.ModelType, ct.ID))
                 .Select(ct => new CategoryContentTypeResponse { Id = ct.ID, Name = ct.Name, DisplayName = ct.LocalizedName })
                 .ToList();
 
             return Ok(types);
         }
 
-        // The property's rules, less the category content types the editor metadata ruled out for a property
-        // that isn't on a content type (a PropertyList<T> item; CategoryEditorMetadata.DisallowedCategoryTypeIds).
         private IPropertyTypeRules RulesFor(int? ownerContentTypeId, string propertyName, string disallowedTypes)
         {
-            var rules = _typesValidator.For(ownerContentTypeId, propertyName);
-            var disallowed = new HashSet<int>();
-            foreach (var id in SplitList(disallowedTypes))
-            {
-                if (int.TryParse(id, out var value)) disallowed.Add(value);
-            }
-
-            return disallowed.Count == 0 ? rules : new ExcludingContentTypes(rules, disallowed);
-        }
-
-        private sealed class ExcludingContentTypes : IPropertyTypeRules
-        {
-            private readonly IPropertyTypeRules _rules;
-            private readonly HashSet<int> _excluded;
-
-            public ExcludingContentTypes(IPropertyTypeRules rules, HashSet<int> excluded)
-            {
-                _rules = rules;
-                _excluded = excluded;
-            }
-
-            public bool Allows(Type modelType, int contentTypeId) =>
-                !_excluded.Contains(contentTypeId) && _rules.Allows(modelType, contentTypeId);
+            var disallowed = SplitList(disallowedTypes)
+                .Select(id => int.TryParse(id, out var value) ? value : (int?)null)
+                .OfType<int>()
+                .ToHashSet();
+            return CategoryTypesPropertyValidator.Excluding(_typesValidator.For(ownerContentTypeId, propertyName), disallowed);
         }
 
         private bool CanRead(IContent content) => _contentAccessEvaluator.HasAccess(content, AccessLevel.Read);

@@ -135,10 +135,7 @@ export function renderTree(host, roots, opts, selected, onToggle, preselected = 
             flat.forEach(n => host.appendChild(makeNode(n, 0)));
             applyLevelSelectability(flat, verdicts);
         } catch (err) {
-            if (!destroyed) {
-                host.innerHTML = "";
-                renderStatus(host, 0, "error", labels.errorText("loadFailed", err));
-            }
+            if (!destroyed) renderStatus(host, 0, "error", labels.errorText("loadFailed", err));
         }
     })();
 
@@ -194,11 +191,12 @@ function selectabilityMessage(labels, reason) {
     return labels.label(reason === "typeNotAllowed" ? "typeNotAllowed" : "notSelectable");
 }
 
-// A status row (loading / empty / error) indented to the level it stands in for.
+// A status row (loading / empty / error) indented to the level it stands in for. It replaces whatever the
+// host holds, such as an earlier attempt's loading or error row.
 function renderStatus(host, depth, kind, text) {
     const el = document.createElement("div");
     el.className = "geta-cat-tree__" + kind;
     el.style.paddingLeft = (depth * 16 + 16) + "px";
     el.textContent = text;
-    host.appendChild(el);
+    host.replaceChildren(el);
 }

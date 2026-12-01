@@ -8,6 +8,10 @@ All notable changes to this project will be documented in this file.
 
 - The category picker (`[Categories]` or `CategoryUIHint.Categories`) applies `[AllowedTypes]` to a category list property on a `PropertyList<T>` item (or another class that isn't a content type). Before, it offered every category there, and publishing then rejected the disallowed ones.
 
+### Changed
+
+- The `Selectable` and `CreatableTypes` endpoints take an optional `disallowedTypes` parameter (comma-separated category content type ids), which the picker sends for a property on a `PropertyList<T>` item. Code that calls these controller actions directly needs to be recompiled.
+
 ## [2.2.0] - 2026-11-03
 
 ### Added
