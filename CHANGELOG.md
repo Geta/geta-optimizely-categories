@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file.
 
 - `HideDisallowedRootCategories` hides every top-level category of a type the property doesn't allow, including non-selectable ones ([#68](https://github.com/Geta/geta-optimizely-categories/issues/68)). In 2.2.0 it kept non-selectable top-level categories whatever their type. The categories under a hidden one leave the tree with it (the picker's search still finds them), so keep the setting off if allowed categories sit under a top-level category of another type and should stay in the tree.
 - The category picker (`[Categories]` or `CategoryUIHint.Categories`) applies `[AllowedTypes]` to a category list property on a `PropertyList<T>` item (or another class that isn't a content type). Before, it offered every category there, and publishing then rejected the disallowed ones.
+- Removing the last category in the side-by-side edit view is saved, and leaves other fields alone. The picker sent `null` for an empty selection, which CMS handles by resetting its whole form from an earlier snapshot: the removal could be lost, and older values could come back into other fields. It now sends an empty list.
 
 ### Changed
 

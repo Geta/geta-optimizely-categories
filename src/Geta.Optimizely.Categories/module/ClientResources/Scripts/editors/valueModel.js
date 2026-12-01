@@ -45,9 +45,13 @@ export function toIds(value) {
         .map(String);
 }
 
-/** Convert an array of id strings back to the shape CMS expects on onChange. */
+/**
+ * Convert an array of id strings back to the shape CMS expects on onChange. An empty selection is an
+ * empty array, not null: CMS's side-by-side view handles a null value by resetting its whole form from an
+ * earlier snapshot, which can lose the removal and bring back older values of other fields.
+ */
 export function fromIds(ids) {
-    return ids && ids.length > 0 ? ids.slice() : null;
+    return ids ? ids.slice() : [];
 }
 
 /** Order-sensitive equality for two id arrays. */
