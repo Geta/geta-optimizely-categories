@@ -16,9 +16,9 @@
 // Package-owned endpoints:
 //
 //   POST /geta-optimizely-categories/api/Create
-//   GET  /geta-optimizely-categories/api/Selectable?ids=<ids>&ownerContentTypeId=<id>&propertyName=<name>&language=<lang>
+//   GET  /geta-optimizely-categories/api/Selectable?ids=<ids>&ownerContentTypeId=<id>&propertyName=<name>&language=<lang>[&disallowedTypes=<ids>]
 //   GET  /geta-optimizely-categories/api/Children?parentId=<id>&language=<lang>  (every tree level)
-//   GET  /geta-optimizely-categories/api/CreatableTypes?parentId=<id>&ownerContentTypeId=<id>&propertyName=<name>
+//   GET  /geta-optimizely-categories/api/CreatableTypes?parentId=<id>&ownerContentTypeId=<id>&propertyName=<name>[&disallowedTypes=<ids>]
 //
 // Children (or the content-structure store) and the search store decide WHICH categories are listed;
 // the Selectable endpoint decides which may be PICKED.
@@ -273,6 +273,9 @@ function propertyParams(opts) {
     const params = new URLSearchParams();
     if (opts?.ownerContentTypeId != null) params.set("ownerContentTypeId", String(opts.ownerContentTypeId));
     if (opts?.propertyName) params.set("propertyName", opts.propertyName);
+    // A property that isn't on a content type (a PropertyList<T> item) has no owner for the server to look
+    // up; the server-sent disallowedTypeIds carry its [AllowedTypes] instead.
+    if (opts?.disallowedTypeIds?.length) params.set("disallowedTypes", opts.disallowedTypeIds.join(","));
     if (CONTENT_LANGUAGE) params.set("language", CONTENT_LANGUAGE);
     return params;
 }

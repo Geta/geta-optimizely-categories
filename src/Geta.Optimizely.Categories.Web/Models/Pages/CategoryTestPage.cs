@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using EPiServer.Core;
+using EPiServer.Cms.Shell.UI.ObjectEditing.EditorDescriptors;
 using EPiServer.DataAnnotations;
+using EPiServer.Shell.ObjectEditing;
 using Geta.Optimizely.Categories;
 using Geta.Optimizely.Categories.DataAnnotations;
 using Geta.Optimizely.Categories.Web.Models.Categories;
@@ -35,4 +37,10 @@ public class CategoryTestPage : PageData
     [UIHint(CategoryUIHint.Category)]
     [Display(Name = "Main category (single)", Order = 30)]
     public virtual ContentReference? MainCategory { get; set; }
+
+    // A category property on a PropertyList item, whose class isn't a content type: the picker must still
+    // apply its [AllowedTypes].
+    [Display(Name = "Category links (list items, AllowedTypes)", Order = 40)]
+    [EditorDescriptor(EditorDescriptorType = typeof(CollectionEditorDescriptor<CategoryLinkItem>))]
+    public virtual IList<CategoryLinkItem>? CategoryLinks { get; set; }
 }

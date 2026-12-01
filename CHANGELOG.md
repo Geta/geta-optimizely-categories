@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- The category picker (`[Categories]` or `CategoryUIHint.Categories`) applies `[AllowedTypes]` to a category list property on a `PropertyList<T>` item (or another class that isn't a content type). Before, it offered every category there, and publishing then rejected the disallowed ones.
+
 ## [2.2.0] - 2026-11-03
 
 ### Added

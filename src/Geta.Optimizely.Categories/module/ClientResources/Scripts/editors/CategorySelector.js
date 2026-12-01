@@ -40,6 +40,7 @@ export default function (container, initialValue, onEditorValueChange, widgetSet
     const typeOpts = {
         ownerContentTypeId: cfg.ownerContentTypeId,
         propertyName: cfg.propertyName,
+        disallowedTypeIds: cfg.disallowedTypeIds,
         hideDisallowedRoots: !!(cfg.categorySettings && cfg.categorySettings.hideDisallowedRootCategories)
     };
 

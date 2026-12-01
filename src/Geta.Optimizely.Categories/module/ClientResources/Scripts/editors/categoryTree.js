@@ -13,7 +13,7 @@ import * as api from "./categoryApi.js";
 /**
  * @param {HTMLElement} host
  * @param {Array<string>} roots         Root content-link ids to render at the top level.
- * @param {object} [opts]               { ownerContentTypeId?, propertyName?, hideDisallowedRoots? },
+ * @param {object} [opts]               { ownerContentTypeId?, propertyName?, disallowedTypeIds?, hideDisallowedRoots? },
  *                                      forwarded to api.getSelectable to decide which listed nodes may be picked.
  * @param {Set<string>} selected        Initial selection (will be reflected in checkboxes).
  * @param {(id:string, checked:boolean) => void} onToggle

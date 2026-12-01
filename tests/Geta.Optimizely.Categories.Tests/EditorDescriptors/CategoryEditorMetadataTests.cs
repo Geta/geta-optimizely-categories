@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using EPiServer.Core;
+using EPiServer.DataAbstraction;
 using EPiServer.DataAnnotations;
 using EPiServer.Framework.Localization;
 using EPiServer.Shell.ObjectEditing;
@@ -43,6 +44,52 @@ namespace Geta.Optimizely.Categories.Tests.EditorDescriptors
                 localizationService: Mock.Of<LocalizationService>());
             metadata.InitializeFromAttributes(propertyAttributes);
             return metadata;
+        }
+
+        // ---- DisallowedCategoryTypeIds -------------------------------------------------------------
+        //
+        // A property on a class that isn't a content type (a PropertyList<T> item) can't be looked up by the
+        // endpoints, so its code [AllowedTypes] is turned into the category content types it rules out.
+
+        private class RegionCategory : BusinessAreaCategory, IRegionCategory
+        {
+        }
+
+        private class TagCategory : CategoryData
+        {
+        }
+
+        private static readonly ContentType[] CategoryTypes =
+        {
+            new ContentType { ID = 1, ModelType = typeof(BusinessAreaCategory) },
+            new ContentType { ID = 2, ModelType = typeof(RegionCategory) },
+            new ContentType { ID = 3, ModelType = typeof(TagCategory) },
+            new ContentType { ID = 4, ModelType = typeof(PageData) },
+            new ContentType { ID = 5 }
+        };
+
+        [Fact]
+        public void DisallowedCategoryTypeIds_ListsTheCategoryTypesOutsideTheAllowedTypes()
+        {
+            var ids = CategoryEditorMetadata.DisallowedCategoryTypeIds(new AllowedTypesAttribute(typeof(BusinessAreaCategory)), CategoryTypes);
+
+            // Subclasses are allowed, as publishing's IsInstanceOfType allows them; non-category types aren't listed.
+            Assert.Equal(new[] { 3 }, ids);
+        }
+
+        [Fact]
+        public void DisallowedCategoryTypeIds_RestrictedTypesWin()
+        {
+            var ids = CategoryEditorMetadata.DisallowedCategoryTypeIds(
+                new AllowedTypesAttribute(new[] { typeof(CategoryData) }, new[] { typeof(IRegionCategory) }), CategoryTypes);
+
+            Assert.Equal(new[] { 2 }, ids);
+        }
+
+        [Fact]
+        public void DisallowedCategoryTypeIds_WithoutAllowedTypes_RulesNothingOut()
+        {
+            Assert.Empty(CategoryEditorMetadata.DisallowedCategoryTypeIds(null, CategoryTypes));
         }
 
         // ---- ApplyAllowedTypes ----------------------------------------------------------------------

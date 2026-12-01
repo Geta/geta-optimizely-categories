@@ -5,11 +5,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using EPiServer.Core;
+using EPiServer.DataAbstraction;
 using EPiServer.DataAnnotations;
 using EPiServer.Framework.Localization;
 using EPiServer.ServiceLocation;
 using EPiServer.Shell;
 using EPiServer.Shell.ObjectEditing;
+using Geta.Optimizely.Categories.Editors;
 
 namespace Geta.Optimizely.Categories.EditorDescriptors
 {
@@ -40,8 +42,17 @@ namespace Geta.Optimizely.Categories.EditorDescriptors
 
             // The property being edited, so the Selectable / CreatableTypes endpoints can apply its allowed
             // types — the code [AllowedTypes] and any admin-mode settings — exactly as publishing does.
-            metadata.EditorConfiguration["ownerContentTypeId"] = ResolveOwnerContentTypeId(metadata);
+            var ownerContentTypeId = ResolveOwnerContentTypeId(metadata);
+            metadata.EditorConfiguration["ownerContentTypeId"] = ownerContentTypeId;
             metadata.EditorConfiguration["propertyName"] = metadata.PropertyName;
+            if (ownerContentTypeId == null
+                && ServiceLocator.Current.TryGetExistingInstance<IContentTypeRepository>(out var contentTypes))
+            {
+                // A property on a class that isn't a content type (a PropertyList<T> item): the endpoints can't
+                // look it up, so its code [AllowedTypes] is applied here, as the category types it rules out.
+                metadata.EditorConfiguration["disallowedTypeIds"] = DisallowedCategoryTypeIds(
+                    metadata.Attributes?.OfType<AllowedTypesAttribute>().FirstOrDefault(), contentTypes.List());
+            }
 
             // Issue #56 point 3: the client must address the built-in CMS shell stores relative to
             // the resolved shell base (e.g. "/Optimizely/" or, under OptimizelyIdentity, "/ui/")
@@ -117,11 +128,34 @@ namespace Geta.Optimizely.Categories.EditorDescriptors
             metadata.OverlayConfiguration["AllowedDndTypes"] = allowedTypeIdentifiers;
         }
 
+        /// <summary>
+        /// The category content types a code <c>[AllowedTypes]</c> rules out, by the rules publishing applies
+        /// (<see cref="CategoryTypesPropertyValidator"/>). Listing the disallowed ones lets a category type added
+        /// later be offered, as with no rule, rather than blocked.
+        /// </summary>
+        internal static int[] DisallowedCategoryTypeIds(AllowedTypesAttribute attribute, IEnumerable<ContentType> contentTypes)
+        {
+            if (attribute == null)
+            {
+                return Array.Empty<int>();
+            }
+
+            var rules = new CategoryTypesPropertyValidator.PropertyTypeRules(
+                attribute.AllowedTypes ?? Array.Empty<Type>(),
+                attribute.RestrictedTypes ?? Array.Empty<Type>(),
+                new List<CategoryTypesPropertyValidator.AdminRule>());
+            return contentTypes
+                .Where(ct => ct.ModelType != null && typeof(CategoryData).IsAssignableFrom(ct.ModelType))
+                .Where(ct => !rules.Allows(ct.ModelType, ct.ID))
+                .Select(ct => ct.ID)
+                .ToArray();
+        }
+
         private static int? ResolveOwnerContentTypeId(ExtendedMetadata metadata)
         {
             var ownerType = metadata.ContainerType;
             if (ownerType == null
-                || !ServiceLocator.Current.TryGetExistingInstance<EPiServer.DataAbstraction.IContentTypeRepository>(out var repository))
+                || !ServiceLocator.Current.TryGetExistingInstance<IContentTypeRepository>(out var repository))
             {
                 return null;
             }
