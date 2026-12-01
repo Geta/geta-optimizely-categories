@@ -13,7 +13,7 @@ import * as api from "./categoryApi.js";
 /**
  * @param {HTMLElement} host
  * @param {Array<string>} roots         Root content-link ids to render at the top level.
- * @param {object} [opts]               { ownerContentTypeId?, propertyName?, hideDisallowedRoots? },
+ * @param {object} [opts]               { ownerContentTypeId?, propertyName?, disallowedTypeIds?, hideDisallowedRoots? },
  *                                      forwarded to api.getSelectable to decide which listed nodes may be picked.
  * @param {Set<string>} selected        Initial selection (will be reflected in checkboxes).
  * @param {(id:string, checked:boolean) => void} onToggle
@@ -134,10 +134,7 @@ export function renderTree(host, roots, opts, selected, onToggle, preselected = 
             flat.forEach(n => host.appendChild(makeNode(n, 0)));
             applyLevelSelectability(flat, verdicts);
         } catch (err) {
-            if (!destroyed) {
-                host.innerHTML = "";
-                renderStatus(host, 0, "error", labels.errorText("loadFailed", err));
-            }
+            if (!destroyed) renderStatus(host, 0, "error", labels.errorText("loadFailed", err));
         }
     })();
 
@@ -193,11 +190,12 @@ function selectabilityMessage(labels, reason) {
     return labels.label(reason === "typeNotAllowed" ? "typeNotAllowed" : "notSelectable");
 }
 
-// A status row (loading / empty / error) indented to the level it stands in for.
+// A status row (loading / empty / error) indented to the level it stands in for. It replaces whatever the
+// host holds, such as an earlier attempt's loading or error row.
 function renderStatus(host, depth, kind, text) {
     const el = document.createElement("div");
     el.className = "geta-cat-tree__" + kind;
     el.style.paddingLeft = (depth * 16 + 16) + "px";
     el.textContent = text;
-    host.appendChild(el);
+    host.replaceChildren(el);
 }

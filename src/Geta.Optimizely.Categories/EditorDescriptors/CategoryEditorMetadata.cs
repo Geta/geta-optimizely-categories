@@ -5,11 +5,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using EPiServer.Core;
+using EPiServer.DataAbstraction;
 using EPiServer.DataAnnotations;
 using EPiServer.Framework.Localization;
 using EPiServer.ServiceLocation;
 using EPiServer.Shell;
 using EPiServer.Shell.ObjectEditing;
+using Geta.Optimizely.Categories.Editors;
 
 namespace Geta.Optimizely.Categories.EditorDescriptors
 {
@@ -40,8 +42,17 @@ namespace Geta.Optimizely.Categories.EditorDescriptors
 
             // The property being edited, so the Selectable / CreatableTypes endpoints can apply its allowed
             // types — the code [AllowedTypes] and any admin-mode settings — exactly as publishing does.
-            metadata.EditorConfiguration["ownerContentTypeId"] = ResolveOwnerContentTypeId(metadata);
+            ServiceLocator.Current.TryGetExistingInstance<IContentTypeRepository>(out var contentTypes);
+            var ownerContentTypeId = metadata.ContainerType == null ? null : contentTypes?.Load(metadata.ContainerType)?.ID;
+            metadata.EditorConfiguration["ownerContentTypeId"] = ownerContentTypeId;
             metadata.EditorConfiguration["propertyName"] = metadata.PropertyName;
+            var allowedTypes = metadata.Attributes?.OfType<AllowedTypesAttribute>().FirstOrDefault();
+            if (ownerContentTypeId == null && allowedTypes != null && contentTypes != null)
+            {
+                // No owner content type (a PropertyList<T> item): see CategoryTypesPropertyValidator.DisallowedCategoryTypeIds.
+                metadata.EditorConfiguration["disallowedTypeIds"] =
+                    CategoryTypesPropertyValidator.DisallowedCategoryTypeIds(allowedTypes, contentTypes.List());
+            }
 
             // Issue #56 point 3: the client must address the built-in CMS shell stores relative to
             // the resolved shell base (e.g. "/Optimizely/" or, under OptimizelyIdentity, "/ui/")
@@ -116,18 +127,6 @@ namespace Geta.Optimizely.Categories.EditorDescriptors
             metadata.EditorConfiguration["AllowedTypes"] = allowedTypeIdentifiers;
             metadata.EditorConfiguration["AllowedDndTypes"] = allowedTypeIdentifiers;
             metadata.OverlayConfiguration["AllowedDndTypes"] = allowedTypeIdentifiers;
-        }
-
-        private static int? ResolveOwnerContentTypeId(ExtendedMetadata metadata)
-        {
-            var ownerType = metadata.ContainerType;
-            if (ownerType == null
-                || !ServiceLocator.Current.TryGetExistingInstance<EPiServer.DataAbstraction.IContentTypeRepository>(out var repository))
-            {
-                return null;
-            }
-
-            return repository.Load(ownerType)?.ID;
         }
 
         internal static Type[] ResolveAllowedTypes(IEnumerable<Attribute> propertyAttributes)

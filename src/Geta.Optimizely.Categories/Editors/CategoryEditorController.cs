@@ -113,7 +113,9 @@ namespace Geta.Optimizely.Categories.Editors
         /// </summary>
         /// <param name="ids">Comma-separated content-link ids to evaluate.</param>
         /// <param name="ownerContentTypeId">The content type that declares the property being edited.</param>
-        /// <param name="propertyName">The property being edited. Without it (or the owner) no type rule applies.</param>
+        /// <param name="propertyName">The property being edited. Without it (or the owner) only <paramref name="disallowedTypes"/> applies.</param>
+        /// <param name="disallowedTypes">Comma-separated category content type ids to disable, for a property that
+        /// isn't on a content type (<see cref="CategoryTypesPropertyValidator.DisallowedCategoryTypeIds"/>).</param>
         /// <param name="language">The editing language. <see cref="CategoryData.IsSelectable"/> is
         /// culture-specific, so it is read from that language branch (falling back to the master).</param>
         [HttpGet]
@@ -121,9 +123,10 @@ namespace Geta.Optimizely.Categories.Editors
             [FromQuery] string ids,
             [FromQuery] int? ownerContentTypeId = null,
             [FromQuery] string propertyName = null,
-            [FromQuery] string language = null)
+            [FromQuery] string language = null,
+            [FromQuery] string disallowedTypes = null)
         {
-            var rules = _typesValidator.For(ownerContentTypeId, propertyName);
+            var rules = RulesFor(ownerContentTypeId, propertyName, disallowedTypes);
             var loaderOptions = LoaderOptionsFor(ParseCulture(language));
 
             // The verdict depends only on the content type, so evaluate each once per request.
@@ -218,7 +221,8 @@ namespace Geta.Optimizely.Categories.Editors
         public IActionResult CreatableTypes(
             [FromQuery] string parentId,
             [FromQuery] int? ownerContentTypeId = null,
-            [FromQuery] string propertyName = null)
+            [FromQuery] string propertyName = null,
+            [FromQuery] string disallowedTypes = null)
         {
             if (!ContentReference.TryParse(parentId, out var parent) || ContentReference.IsNullOrEmpty(parent)
                 || !_contentRepository.TryGet<IContent>(parent, out var parentContent))
@@ -226,14 +230,22 @@ namespace Geta.Optimizely.Categories.Editors
                 return BadRequest("Invalid parent link.");
             }
 
-            var rules = _typesValidator.For(ownerContentTypeId, propertyName);
+            var rules = RulesFor(ownerContentTypeId, propertyName, disallowedTypes);
             var types = _contentTypeAvailability.ListAvailable(parentContent, false, User)
-                .Where(ct => ct.ModelType != null && typeof(CategoryData).IsAssignableFrom(ct.ModelType))
-                .Where(ct => rules.Allows(ct.ModelType, ct.ID))
+                .Where(ct => CategoryTypesPropertyValidator.IsCategoryType(ct) && rules.Allows(ct.ModelType, ct.ID))
                 .Select(ct => new CategoryContentTypeResponse { Id = ct.ID, Name = ct.Name, DisplayName = ct.LocalizedName })
                 .ToList();
 
             return Ok(types);
+        }
+
+        private IPropertyTypeRules RulesFor(int? ownerContentTypeId, string propertyName, string disallowedTypes)
+        {
+            var disallowed = SplitList(disallowedTypes)
+                .Select(id => int.TryParse(id, out var value) ? value : (int?)null)
+                .OfType<int>()
+                .ToHashSet();
+            return CategoryTypesPropertyValidator.Excluding(_typesValidator.For(ownerContentTypeId, propertyName), disallowed);
         }
 
         private bool CanRead(IContent content) => _contentAccessEvaluator.HasAccess(content, AccessLevel.Read);

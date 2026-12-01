@@ -264,6 +264,18 @@ namespace Geta.Optimizely.Categories.Tests.Editors
             validator.Verify(g => g.For(7, "Categories"), Times.Once);
         }
 
+        // Without an owner (a PropertyList<T> item): CategoryTypesPropertyValidator.DisallowedCategoryTypeIds.
+        [Fact]
+        public void Selectable_DisablesTheDisallowedContentTypes()
+        {
+            var repo = RepoWith((10, Typed<AllowedCategory>(1)), (20, Typed<OtherCategory>(2)));
+
+            var list = SelectableList(CreateController(repo).Selectable("10, 20", propertyName: "Categories", disallowedTypes: "2, x"));
+
+            Assert.True(list.Single(x => x.Id == "10").Selectable);
+            Assert.Equal(CategoryEditorController.TypeNotAllowedReason, list.Single(x => x.Id == "20").Reason);
+        }
+
         [Fact]
         public void Selectable_EvaluatesEachContentTypeOnce()
         {
@@ -357,6 +369,14 @@ namespace Geta.Optimizely.Categories.Tests.Editors
         [Fact]
         public void CreatableTypes_ListsAvailableCategoryTypesThePropertyAllows()
         {
+            var result = CreatableTypesController(ValidatorAllowing(typeof(AllowedCategory))).CreatableTypes("5", 7, "Categories");
+
+            Assert.Equal(new[] { 1 }, CreatableTypeIds(result));
+        }
+
+        // Category content types 1 (allowed) and 2 (other), and a page type, are available under parent 5.
+        private static CategoryEditorController CreatableTypesController(Mock<CategoryTypesPropertyValidator>? validator = null)
+        {
             IContent parent = Category(5, "Root");
             var repo = new Mock<IContentRepository>();
             repo.Setup(r => r.TryGet<IContent>(It.Is<ContentReference>(c => c.ID == 5), out parent)).Returns(true);
@@ -369,12 +389,18 @@ namespace Geta.Optimizely.Categories.Tests.Editors
                     new ContentType { ID = 2, Name = "Other", ModelType = typeof(OtherCategory) },
                     new ContentType { ID = 3, Name = "Page", ModelType = typeof(PageData) }
                 });
+            return CreateController(repo, validator, availability: availability);
+        }
 
-            var result = CreateController(repo, ValidatorAllowing(typeof(AllowedCategory)), availability: availability)
-                .CreatableTypes("5", 7, "Categories");
+        private static IEnumerable<int> CreatableTypeIds(IActionResult result) =>
+            Assert.IsType<List<CategoryContentTypeResponse>>(Assert.IsType<OkObjectResult>(result).Value).Select(t => t.Id);
 
-            var type = Assert.Single(Assert.IsType<List<CategoryContentTypeResponse>>(Assert.IsType<OkObjectResult>(result).Value));
-            Assert.Equal(1, type.Id);
+        [Fact]
+        public void CreatableTypes_LeavesOutTheDisallowedContentTypes()
+        {
+            var result = CreatableTypesController().CreatableTypes("5", propertyName: "Categories", disallowedTypes: "2");
+
+            Assert.Equal(new[] { 1 }, CreatableTypeIds(result));
         }
 
         // IsSelectable is culture-specific, so it must be read in the editing language.

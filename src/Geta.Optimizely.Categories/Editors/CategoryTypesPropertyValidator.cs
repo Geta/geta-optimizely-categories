@@ -73,10 +73,48 @@ namespace Geta.Optimizely.Categories.Editors
                     .Where(rule => rule != null)
                     .ToList();
 
+            return CodeRules(attribute, adminRules);
+        }
+
+        /// <summary>
+        /// The category content types a code <c>[AllowedTypes]</c> rules out, by the rules publishing applies.
+        /// For a property on a class that isn't a content type (a <c>PropertyList&lt;T&gt;</c> item), which
+        /// <see cref="For"/> can't look up and which has no admin-mode settings: the editor metadata hands these
+        /// to the picker, and the endpoints apply them with <see cref="Excluding"/>. Listing the disallowed types
+        /// lets a category type added later be offered, as with no rule, rather than blocked.
+        /// </summary>
+        internal static int[] DisallowedCategoryTypeIds(AllowedTypesAttribute attribute, IEnumerable<ContentType> contentTypes)
+        {
+            var rules = CodeRules(attribute, new List<AdminRule>());
+            return contentTypes
+                .Where(ct => IsCategoryType(ct) && !rules.Allows(ct.ModelType, ct.ID))
+                .Select(ct => ct.ID)
+                .ToArray();
+        }
+
+        /// <summary>The rules, less the given content types (<see cref="DisallowedCategoryTypeIds"/>).</summary>
+        internal static IPropertyTypeRules Excluding(IPropertyTypeRules rules, IReadOnlySet<int> contentTypeIds)
+        {
+            return contentTypeIds.Count == 0 ? rules : new ExcludingContentTypes(rules, contentTypeIds);
+        }
+
+        internal static bool IsCategoryType(ContentType contentType)
+        {
+            return contentType.ModelType != null && typeof(CategoryData).IsAssignableFrom(contentType.ModelType);
+        }
+
+        private static PropertyTypeRules CodeRules(AllowedTypesAttribute attribute, List<AdminRule> adminRules)
+        {
             return new PropertyTypeRules(
                 attribute?.AllowedTypes ?? Array.Empty<Type>(),
                 attribute?.RestrictedTypes ?? Array.Empty<Type>(),
                 adminRules);
+        }
+
+        private sealed class ExcludingContentTypes(IPropertyTypeRules rules, IReadOnlySet<int> excluded) : IPropertyTypeRules
+        {
+            public bool Allows(Type modelType, int contentTypeId) =>
+                !excluded.Contains(contentTypeId) && rules.Allows(modelType, contentTypeId);
         }
 
         // CMS's AllowedTypesPropertyValidator.IsValid / ResolveBaseTypesAndContentTypes, per settings item.
