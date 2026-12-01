@@ -109,9 +109,10 @@ namespace Geta.Optimizely.Categories.EditorDescriptors
         }
 
         /// <summary>
-        /// Writes the property's allowed/restricted category types (issue #56 point 7) into the editor
-        /// configuration. The client hands them to the Selectable endpoint, which disables disallowed
-        /// nodes rather than hiding them, so container categories stay navigable.
+        /// Writes the property's allowed category types (issue #56 point 7) into the editor
+        /// configuration, under CMS's keys. The picker doesn't send them: the Selectable endpoint applies
+        /// the property's rules itself and the picker disables disallowed nodes rather than hiding them,
+        /// so container categories stay navigable (top-level ones excepted under HideDisallowedRootCategories).
         /// </summary>
         internal static void ApplyAllowedTypes(ExtendedMetadata metadata)
         {

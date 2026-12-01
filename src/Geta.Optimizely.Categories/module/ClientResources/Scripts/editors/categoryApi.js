@@ -250,8 +250,9 @@ export async function create(parentId, name, contentTypeId) {
 // selectable — which categories may actually be picked
 //
 // Evaluates IsSelectable (issue #56 point 6) and the property's [AllowedTypes] (point 7) server-side.
-// Returns a map { [id]: { selectable: boolean, reason: string|null } }; use
-// isSelectable() to read it.
+// Returns a map { [id]: { selectable: boolean, reason: string|null, hideAsRoot: boolean } }; use
+// isSelectable() to read whether an id may be picked. hideAsRoot says HideDisallowedRootCategories
+// hides the category at the top level (categoryTree.js).
 //
 // IIS rejects query strings over 2048 bytes by default (404.15), so large levels are split into
 // several requests.
@@ -321,7 +322,11 @@ async function fetchSelectable(ids, typeQuery) {
         const map = {};
         (Array.isArray(raw) ? raw : []).forEach(r => {
             if (r?.id != null) {
-                map[String(r.id)] = { selectable: r.selectable !== false, reason: r.reason || null };
+                map[String(r.id)] = {
+                    selectable: r.selectable !== false,
+                    reason: r.reason || null,
+                    hideAsRoot: r.hideAsRoot === true
+                };
             }
         });
         return map;

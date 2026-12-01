@@ -120,12 +120,11 @@ export function renderTree(host, roots, opts, selected, onToggle, preselected = 
             let flat = lists.reduce((acc, list) => acc.concat(list || []), []);
             let verdicts;
             if (flat.length > 0 && opts && opts.hideDisallowedRoots) {
-                // HideDisallowedRootCategories: drop selectable top-level categories whose type the property
-                // doesn't allow before any is shown. Non-selectable (grouping) categories stay, so the
-                // allowed categories beneath them remain reachable.
+                // HideDisallowedRootCategories: drop top-level categories whose type the property doesn't
+                // allow before any is shown, selectable or not (#68). Their subtrees go with them.
                 verdicts = await api.getSelectable(flat.map(n => n.id), opts);
                 if (destroyed) return;
-                flat = flat.filter(n => verdicts[String(n.id)]?.reason !== "typeNotAllowed");
+                flat = flat.filter(n => !verdicts[String(n.id)]?.hideAsRoot);
             }
             host.innerHTML = "";
             if (flat.length === 0) {

@@ -6,6 +6,8 @@ using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Linq;
 using System.Security.Principal;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using EPiServer;
 using EPiServer.Core;
 using EPiServer.DataAbstraction;
@@ -302,9 +304,52 @@ namespace Geta.Optimizely.Categories.Tests.Editors
             Assert.False(list.Single().Selectable);
             // The more specific reason: the category itself is a grouping node, regardless of its type.
             Assert.Equal(CategoryEditorController.NotSelectableReason, list.Single().Reason);
-            // A non-selectable (grouping) category is never type-checked, so HideDisallowedRootCategories
-            // keeps it and the allowed categories beneath it stay reachable.
-            rules.VerifyNoOtherCalls();
+        }
+
+        // Issue #68: HideDisallowedRootCategories hides top-level categories of a disallowed type,
+        // non-selectable (grouping) ones too.
+        [Fact]
+        public void Selectable_HidesDisallowedTypesAsRootWhateverIsSelectable()
+        {
+            var allowedGroup = Typed<AllowedCategory>(1);
+            allowedGroup.IsSelectable = false;
+            var disallowedGroup = Typed<OtherCategory>(2);
+            disallowedGroup.IsSelectable = false;
+            var repo = RepoWith((10, allowedGroup), (20, disallowedGroup), (30, Typed<OtherCategory>(2)));
+            var validator = ValidatorAllowing(typeof(AllowedCategory));
+
+            var list = SelectableList(CreateController(repo, validator).Selectable("10, 20, 30", 7, "Categories"));
+
+            Assert.Equal(new[] { false, true, true }, list.Select(x => x.HideAsRoot));
+            Assert.All(list, x => Assert.False(x.Selectable));
+        }
+
+        // Issue #48: a categories root under the root in use is listed as a group that can't be picked, with
+        // its categories under it. No property allows its type, so HideDisallowedRootCategories mustn't hide it.
+        [Fact]
+        public void Selectable_DoesNotHideANestedCategoriesRoot()
+        {
+            var root = Typed<CategoryRoot>(3);
+            root.IsSelectable = false;
+            var validator = ValidatorAllowing(typeof(AllowedCategory));
+
+            var verdict = SelectableList(CreateController(RepoWith((10, root)), validator).Selectable("10", 7, "Categories")).Single();
+
+            Assert.False(verdict.HideAsRoot);
+            Assert.False(verdict.Selectable);
+            Assert.Equal(CategoryEditorController.NotSelectableReason, verdict.Reason);
+        }
+
+        // The picker reads a missing flag as true, so false must be written even when the site's JSON
+        // settings leave out default values.
+        [Fact]
+        public void SelectableResponse_WritesSelectableFalseWhateverTheSiteIgnores()
+        {
+            var options = new JsonSerializerOptions { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault };
+
+            var json = JsonSerializer.Serialize(new CategorySelectableResponse { Id = "20", Selectable = false }, options);
+
+            Assert.Contains("\"selectable\":false", json);
         }
 
         [Fact]
@@ -315,6 +360,7 @@ namespace Geta.Optimizely.Categories.Tests.Editors
             var list = SelectableList(CreateController(RepoWith(), ValidatorReturning(rules.Object)).Selectable("999, not-a-link", 7, "Categories"));
 
             Assert.All(list, x => Assert.True(x.Selectable));
+            Assert.All(list, x => Assert.False(x.HideAsRoot));
             rules.VerifyNoOtherCalls();
         }
 
