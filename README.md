@@ -126,7 +126,7 @@ This is a **source-only** change — stored category references are not affected
 - DisableCategoryAsLinkableType - defaults to **false**
   - Allows you to disable linking to categories in the 'Create link' modal window in the CMS (e.g. in TinyMCE or on a LinkItem)
 - HideDisallowedRootCategories - defaults to **false**
-  - Possibility to hide root categories based on [AllowedTypes] setting.
+  - Hides top-level categories in the picker's tree whose type the property's allowed types ([AllowedTypes] or admin-mode settings) don't include, selectable or not, together with the categories under them. The picker's search still finds those categories, and an allowed one can be picked there. Keep it off if allowed categories sit under a top-level category of another type and should stay in the tree.
 - ShowDefaultCategoryProperty - default to **false**
   - Allows you to show the default Episerver category property
 - UseUrlPathForCategoryRetrieval - default to **false**

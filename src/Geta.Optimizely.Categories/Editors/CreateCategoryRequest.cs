@@ -52,7 +52,10 @@ namespace Geta.Optimizely.Categories.Editors
         [JsonPropertyName("id")]
         public string Id { get; set; }
 
+        // Written even when the site's JSON settings leave out default values: the picker reads a
+        // missing flag as true.
         [JsonPropertyName("selectable")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
         public bool Selectable { get; set; }
 
         /// <summary>
@@ -63,6 +66,15 @@ namespace Geta.Optimizely.Categories.Editors
         /// </summary>
         [JsonPropertyName("reason")]
         public string Reason { get; set; }
+
+        /// <summary>
+        /// Whether HideDisallowedRootCategories hides the category when it's listed at the top level: its
+        /// type is outside the property's allowed types, whatever its <see cref="CategoryData.IsSelectable"/>.
+        /// False for a <see cref="CategoryRoot"/> under the root in use, which is listed as a group, and when
+        /// the category can't be resolved.
+        /// </summary>
+        [JsonPropertyName("hideAsRoot")]
+        public bool HideAsRoot { get; set; }
     }
 
     /// <summary>A category content type, returned by <see cref="CategoryEditorController.CreatableTypes"/>.</summary>
