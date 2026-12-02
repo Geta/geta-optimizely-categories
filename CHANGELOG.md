@@ -2,22 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [2.2.1] - 2026-12-01
 
 ### Fixed
 
-- `HideDisallowedRootCategories` hides every top-level category of a type the property doesn't allow, including non-selectable ones ([#68](https://github.com/Geta/geta-optimizely-categories/issues/68)). In 2.2.0 it kept non-selectable top-level categories whatever their type. The categories under a hidden one leave the tree with it (the picker's search still finds them), so keep the setting off if allowed categories sit under a top-level category of another type and should stay in the tree.
-- The category picker (`[Categories]` or `CategoryUIHint.Categories`) applies `[AllowedTypes]` to a category list property on a `PropertyList<T>` item (or another class that isn't a content type). Before, it offered every category there, and publishing then rejected the disallowed ones.
-- Removing the last category in the side-by-side edit view is saved. The picker sent `null` for an empty selection, which made CMS reset its whole form from an earlier snapshot, losing the removal and bringing back older values in other fields. It now sends an empty list.
+- `HideDisallowedRootCategories` also hides non-selectable top-level categories of a disallowed type ([#68](https://github.com/Geta/geta-optimizely-categories/issues/68)). The categories under a hidden one leave the tree with it; search still finds them.
+- The picker applies `[AllowedTypes]` to category properties on `PropertyList<T>` items.
+- Removing the last category in the side-by-side edit view is saved, and no longer resets other fields.
 
 ### Changed
 
-- The `Selectable` and `CreatableTypes` endpoints take an optional `disallowedTypes` parameter (comma-separated category content type ids), which the picker sends for a property on a `PropertyList<T>` item. Code that calls these controller actions directly needs to be recompiled.
-- A category list property on a `PropertyList<T>` item that's emptied in the category picker is now stored as an empty list instead of being left out, as with CMS's own content reference list editor. Code that reads the item gets an empty list rather than `null`, and `[MinLength(1)]` on the property flags the emptied item when the content is validated. An emptied category list on a page or block is still stored as `null`.
+- `Selectable` and `CreatableTypes` take an optional `disallowedTypes` parameter. Code that calls these actions directly needs to be recompiled.
+- An emptied category list on a `PropertyList<T>` item is stored as an empty list instead of `null`.
 
 ### Known issues
 
-- In the side-by-side edit view, clearing a category list and then picking exactly the categories the page loaded with, without reloading, isn't saved ([#72](https://github.com/Geta/geta-optimizely-categories/issues/72)). This comes from CMS comparing editor values with the form as it loaded. Reload the page after emptying the list before picking them again.
+- Side-by-side edit view: clearing a category list and re-picking the categories it loaded with, without reloading, isn't saved ([#72](https://github.com/Geta/geta-optimizely-categories/issues/72)).
 - Undo and Redo don't apply to category picker changes ([#71](https://github.com/Geta/geta-optimizely-categories/issues/71)).
 
 ## [2.2.0] - 2026-11-03
