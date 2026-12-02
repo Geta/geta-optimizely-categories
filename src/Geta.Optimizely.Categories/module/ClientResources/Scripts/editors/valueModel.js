@@ -45,9 +45,10 @@ export function toIds(value) {
         .map(String);
 }
 
-/** Convert an array of id strings back to the shape CMS expects on onChange. */
+/** Convert ids back to the array CMS expects on onChange. Empty is [], never null: null makes CMS's
+ *  side-by-side view reset its whole form. */
 export function fromIds(ids) {
-    return ids && ids.length > 0 ? ids.slice() : null;
+    return ids.slice();
 }
 
 /** Order-sensitive equality for two id arrays. */
